@@ -109,10 +109,33 @@ table.r td.nc small{color:#8a1d20}
   table.r td.nc,table.r th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .firma{display:block;margin-top:14px;font-size:11px}
 }
+
+header.top .navs{display:flex;gap:6px;flex-shrink:0}
+header.top a.sec{background:transparent;border:1px solid rgba(255,255,255,.35)}
+input[type=text],input[type=number]{width:100%;font:inherit;font-size:17px;border:1px solid #c9c4b1;border-radius:12px;padding:11px;background:#fff;color:inherit}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row3 label.f{margin-top:0}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin:16px 0 8px}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #c9c4b1;background:transparent}
+.pin-dots i.on{background:var(--greenD);border-color:var(--greenD)}
+.pin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:12px auto 0}
+.pin button{height:64px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:26px;font-weight:700}
+.pin button.ok{background:var(--green);color:#fff;border-color:var(--green);font-size:16px}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+.fc.off{background:#f3f1ea;opacity:.8}
+.fc .ord{display:flex;flex-direction:column;gap:4px}
+.fc .ord button{width:40px;height:32px;border:1px solid var(--line);border-radius:8px;background:#f3f1e8;font-size:16px}
+.fc .ord button:disabled{opacity:.3}
+.fc .body{flex:1;min-width:0}
+.fc .body b{display:block;font-size:17px}
+.fc .body span{display:block;font-size:13.5px;color:var(--muted)}
+.fc .edit{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font-size:15px;font-weight:700}
+.save.sec{background:#fff;color:var(--red);border:2px solid var(--red);margin-top:10px}
+.save.ghost{background:#fff;color:var(--greenD);border:2px solid var(--green);margin-top:10px}
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><h1 id="ttl">Controlli HACCP<small>Pota La Gastro</small></h1><a id="nav" href="#/registro">Registro</a></div></header>
+<header class="top"><div class="in"><h1 id="ttl">Controlli HACCP<small>Pota La Gastro</small></h1><div class="navs"><a id="navSet" class="sec" href="#/impostazioni">Impostaz.</a><a id="nav" href="#/registro">Registro</a></div></div></header>
 <div class="wrap" id="app"><div class="loading">Caricamento…</div></div>
 <script src="config.js"></script>
 <script>
@@ -131,6 +154,13 @@ function addDays(iso,n){ var d=new Date(iso+"T12:00:00Z"); d.setUTCDate(d.getUTC
 function dataLunga(iso){ return new Intl.DateTimeFormat("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(iso+"T12:00:00Z")); }
 function iniziali(n){ return String(n||"").split(/\s+/).map(function(w){return w[0]||"";}).join("").toUpperCase(); }
 function toast(t,err){ var d=document.createElement("div"); d.className="toast"+(err?" err":""); d.textContent=t; document.body.appendChild(d); setTimeout(function(){d.remove();},err?4500:2200); }
+function etichetta(f){ var n=(f.numero===0||f.numero!=null&&f.numero!=="")?("Frigo "+f.numero):""; var nome=f.nome||""; if(n&&nome) return n+" · "+nome; return n||nome||"Frigorifero"; }
+function setNav(page){
+  var a=document.getElementById("nav"), b=document.getElementById("navSet");
+  if(page==="home"){ a.textContent="Registro"; a.setAttribute("href","#/registro"); b.style.display=""; b.textContent="Impostaz."; b.setAttribute("href","#/impostazioni"); }
+  else if(page==="registro"){ a.textContent="‹ Controlli"; a.setAttribute("href","#/"); b.style.display=""; b.textContent="Impostaz."; b.setAttribute("href","#/impostazioni"); }
+  else { a.textContent="Registro"; a.setAttribute("href","#/registro"); b.style.display=""; b.textContent="‹ Controlli"; b.setAttribute("href","#/"); }
+}
 
 function api(params){
   if(!API) return Promise.reject(new Error("no-api"));
@@ -142,11 +172,22 @@ function api(params){
     .then(function(j){ clearTimeout(to); if(!j.ok) throw new Error(j.errore||"Errore"); return j; },
           function(e){ clearTimeout(to); throw (e&&e.name==="AbortError")?new Error("Connessione lenta, riprova."):new Error("Nessuna connessione o servizio non raggiungibile. Riprova."); });
 }
+function apiSoft(params){
+  if(!API) return Promise.reject(new Error("no-api"));
+  var q=Object.keys(params).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);}).join("&");
+  var ctl = ("AbortController" in window)? new AbortController():null;
+  var to = setTimeout(function(){ if(ctl) ctl.abort(); },25000);
+  return fetch(API+(API.indexOf("?")>=0?"&":"?")+q+"&_="+Date.now(),{method:"GET",cache:"no-store",credentials:"omit",signal:ctl?ctl.signal:undefined})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(function(j){ clearTimeout(to); return j; },
+          function(e){ clearTimeout(to); throw (e&&e.name==="AbortError")?new Error("Connessione lenta, riprova."):new Error("Nessuna connessione o servizio non raggiungibile. Riprova."); });
+}
 
 /* ---------- routing ---------- */
 function route(){
   var h = location.hash.replace(/^#/,"")||"/";
   var m;
+  if(h.indexOf("/impostazioni")===0) return vistaImpostazioni();
   if((m=h.match(/^\/registro(?:\/(\d{4}-\d{2}))?$/))) return vistaRegistro(m[1]);
   m = h.match(/^\/\?d=(\d{4}-\d{2}-\d{2})$/);
   vistaHome(m?m[1]:null);
@@ -159,7 +200,7 @@ function noApi(){
 
 /* ---------- home ---------- */
 function vistaHome(d){
-  document.getElementById("nav").textContent="Registro"; document.getElementById("nav").setAttribute("href","#/registro");
+  setNav("home");
   if(!API) return noApi();
   var data = d || state.data || oggiLocale();
   state.data = data;
@@ -171,13 +212,13 @@ function vistaHome(d){
     document.getElementById("rt").onclick=function(){vistaHome(data);};
   });
 }
-function trovaTemp(f){ var r=null; (state.giorno.temperature||[]).forEach(function(x){ if(x.frigo===f.nome&&x.sede===f.sede) r=x; }); return r; }
+function trovaTemp(f){ var r=null; (state.giorno.temperature||[]).forEach(function(x){ if(f.id&&x.id&&x.id===f.id) r=x; else if(!r&&x.frigo===f.nome&&x.sede===f.sede) r=x; }); return r; }
 function trovaPul(a){ var r=null; (state.giorno.pulizie||[]).forEach(function(x){ if(x.ambiente===a.nome&&x.sede===a.sede) r=x; }); return r; }
 
 function renderHome(){
   var c=state.cfg, g=state.giorno, data=state.data, oggi=state.oggi||oggiLocale();
   var tot=c.frigoriferi.length+c.ambienti.length, fatti=0, manca=[];
-  c.frigoriferi.forEach(function(f){ if(trovaTemp(f)) fatti++; else manca.push({k:"t",id:f.id,n:f.nome+" · "+f.sede}); });
+  c.frigoriferi.forEach(function(f){ if(trovaTemp(f)) fatti++; else manca.push({k:"t",id:f.id,n:etichetta(f)+" · "+f.sede}); });
   c.ambienti.forEach(function(a){ if(trovaPul(a)) fatti++; else manca.push({k:"p",id:a.id,n:"Pulizia "+a.nome+" · "+a.sede}); });
   var h='';
   h+='<div class="datebar"><button id="prev" aria-label="Giorno prima">‹</button><label><span>Giorno da compilare'+(data===oggi?' · oggi':'')+'</span><b>'+esc(dataLunga(data))+'</b><input type="date" id="dp" value="'+data+'" max="'+oggi+'"></label><button id="next" aria-label="Giorno dopo"'+(data>=oggi?' disabled':'')+'>›</button></div>';
@@ -190,7 +231,7 @@ function renderHome(){
   h+='<h2>Temperature <small>una al giorno</small></h2>';
   c.frigoriferi.forEach(function(f){
     var r=trovaTemp(f), nc=r&&r.esito==="NON CONFORME";
-    h+='<button class="item'+(r?(nc?' nc':' ok'):'')+'" data-k="t" data-id="'+f.id+'"><span class="dot"></span><span class="t"><b>'+esc(f.nome)+'</b><span>'+esc(f.sede)+' · '+fmtR(f.min)+' ÷ '+fmtR(f.max)+' °C'+(r?' · '+esc(r.operatore):'')+'</span></span>'+(r?'<span class="v">'+fmtN(r.valore)+'°</span>':'')+'</button>';
+    h+='<button class="item'+(r?(nc?' nc':' ok'):'')+'" data-k="t" data-id="'+f.id+'"><span class="dot"></span><span class="t"><b>'+esc(etichetta(f))+'</b><span>'+esc(f.sede)+' · '+fmtR(f.min)+' ÷ '+fmtR(f.max)+' °C'+(r?' · '+esc(r.operatore):'')+'</span></span>'+(r?'<span class="v">'+fmtN(r.valore)+'°</span>':'')+'</button>';
   });
   h+='<h2>Pulizie <small>una al giorno</small></h2>';
   c.ambienti.forEach(function(a){
@@ -201,6 +242,7 @@ function renderHome(){
   var o=g.olio;
   h+='<button class="item'+(o?' ok':'')+'" data-k="o"><span class="dot"></span><span class="t"><b>Controllo olio</b><span>'+(o?esc(o.esito)+(o.cambiato==="Sì"?' · olio cambiato':'')+' · '+esc(o.operatore):'Solo nei giorni in cui si frigge')+'</span></span>'+(o?'':'<span class="tag opt">OPZIONALE</span>')+'</button>';
   h+='<a class="link" href="#/registro/'+data.slice(0,7)+'">Registro del mese e stampa PDF</a>';
+  h+='<a class="link" href="#/impostazioni">Impostazioni frigoriferi</a>';
   $app.innerHTML=h;
   var dp=document.getElementById("dp");
   dp.onchange=function(){ if(dp.value){ location.hash="#/?d="+dp.value; if(location.hash==="#/?d="+dp.value) {} } };
@@ -247,7 +289,7 @@ function inviaSalva(m,btn,msg,payload){
 function formTemp(f){
   var r=trovaTemp(f);
   var val = r? r.valore : f.def;
-  var m=modal('<button class="close" aria-label="Chiudi">×</button><h3>'+esc(f.nome)+'</h3><div class="sub">'+esc(f.sede)+' · '+esc(dataLunga(state.data))+'<br>Range ammesso: <b>'+fmtR(f.min)+' ÷ '+fmtR(f.max)+' °C</b></div>'+
+  var m=modal('<button class="close" aria-label="Chiudi">×</button><h3>'+esc(etichetta(f))+'</h3><div class="sub">'+esc(f.sede)+' · '+esc(dataLunga(state.data))+'<br>Range ammesso: <b>'+fmtR(f.min)+' ÷ '+fmtR(f.max)+' °C</b></div>'+
    '<div class="stepper"><button class="s" data-d="-0.1">−0,1</button><button data-d="-0.5" aria-label="Meno">−</button><input type="number" step="0.1" inputmode="decimal" id="v"><button data-d="0.5" aria-label="Più">+</button><button class="s" data-d="0.1">+0,1</button></div><div class="unit">°C</div>'+
    '<div class="esito" id="es"></div><div id="ncb" hidden><label class="f">Qual è il problema? *</label><textarea id="pr" maxlength="400" placeholder="Es. porta rimasta aperta"></textarea><label class="f">Azione correttiva *</label><textarea id="az" maxlength="400" placeholder="Es. porta chiusa, ricontrollo tra un’ora"></textarea></div>'+
    opPills()+'<div class="msg" id="msg"></div><button class="save" id="sv">Salva</button>');
@@ -289,7 +331,7 @@ function formOlio(){
 
 /* ---------- registro mensile ---------- */
 function vistaRegistro(mese){
-  document.getElementById("nav").textContent="‹ Controlli"; document.getElementById("nav").setAttribute("href","#/");
+  setNav("registro");
   if(!API) return noApi();
   mese = mese || (state.oggi||oggiLocale()).slice(0,7);
   $app.innerHTML='<div class="loading">Caricamento…</div>';
@@ -301,15 +343,19 @@ function nomeMese(m){ var a=m.split("-"); return MESI[+a[1]-1]+" "+a[0]; }
 function renderRegistro(j,mese){
   var c=j.config, a=mese.split("-"), giorni=new Date(Date.UTC(+a[0],+a[1],0)).getUTCDate();
   function gg(i){ return mese+"-"+("0"+i).slice(-2); }
-  var idxT={}, idxP={}, idxO={};
-  j.temperature.forEach(function(r){ idxT[r.data+"|"+r.frigo+"|"+r.sede]=r; });
+  var idxP={}, idxO={};
   j.pulizie.forEach(function(r){ idxP[r.data+"|"+r.ambiente+"|"+r.sede]=r; });
   j.olio.forEach(function(r){ idxO[r.data]=r; });
+  function matchT(r,f){ return (r.id&&f.id&&r.id===f.id)||(r.frigo===f.nome&&r.sede===f.sede); }
+  var tutti=c.frigoriferiTutti||c.frigoriferi;
+  var usati={};
+  j.temperature.forEach(function(r){ tutti.forEach(function(f){ if(matchT(r,f)) usati[f.id]=1; }); });
+  var elenco=tutti.filter(function(f){ return f.attivo!==false || usati[f.id]; });
   var h='<div class="reg-tools"><a href="#/registro/'+meseAdd(mese,-1)+'">‹</a><span class="mm">'+esc(nomeMese(mese))+'</span><a href="#/registro/'+meseAdd(mese,1)+'" '+(meseAdd(mese,1)>(j.oggi.slice(0,7))?'style="visibility:hidden"':'')+'>›</a><button class="pr" id="pr">Stampa / PDF</button></div>';
   h+='<div class="phead"><h1>Registro HACCP · '+esc(c.azienda)+'</h1><p>Mese: <b>'+esc(nomeMese(mese))+'</b>'+c.sedi.map(function(s){return ' · '+esc(s.nome)+': '+esc(s.indirizzo);}).join("")+'</p></div>';
   // temperature
-  h+='<div class="sheetp"><h4>Temperature frigoriferi e congelatori (°C)</h4><table class="r"><tr><th class="l">Giorno</th>'+c.frigoriferi.map(function(f){return '<th>'+esc(f.nome)+'<small>'+esc(f.sede)+'</small><small>'+fmtR(f.min)+' ÷ '+fmtR(f.max)+'</small></th>';}).join("")+'</tr>';
-  for(var i=1;i<=giorni;i++){ h+='<tr><td class="l">'+i+'</td>'+c.frigoriferi.map(function(f){ var r=idxT[gg(i)+"|"+f.nome+"|"+f.sede]; if(!r) return '<td></td>'; return '<td'+(r.esito==="NON CONFORME"?' class="nc"':'')+'>'+fmtN(r.valore)+'<small>'+esc(iniziali(r.operatore))+'</small></td>'; }).join("")+'</tr>'; }
+  h+='<div class="sheetp"><h4>Temperature frigoriferi e congelatori (°C)</h4><table class="r"><tr><th class="l">Giorno</th>'+elenco.map(function(f){return '<th>'+esc(etichetta(f))+'<small>'+esc(f.sede)+(f.attivo===false?' · non in uso':'')+'</small><small>'+fmtR(f.min)+' ÷ '+fmtR(f.max)+'</small></th>';}).join("")+'</tr>';
+  for(var i=1;i<=giorni;i++){ h+='<tr><td class="l">'+i+'</td>'+elenco.map(function(f){ var r=null; j.temperature.forEach(function(x){ if(x.data===gg(i)&&matchT(x,f)) r=x; }); if(!r) return '<td></td>'; return '<td'+(r.esito==="NON CONFORME"?' class="nc"':'')+'>'+fmtN(r.valore)+'<small>'+esc(iniziali(r.operatore))+'</small></td>'; }).join("")+'</tr>'; }
   h+='</table></div>';
   // pulizie
   h+='<div class="sheetp pb"><h4>Pulizie giornaliere</h4><table class="r"><tr><th class="l">Giorno</th>'+c.ambienti.map(function(x){return '<th>'+esc(x.nome)+'<small>'+esc(x.sede)+'</small></th>';}).join("")+'</tr>';
@@ -325,6 +371,122 @@ function renderRegistro(j,mese){
   $app.innerHTML=h;
   document.getElementById("pr").onclick=function(){ window.print(); };
 }
+
+/* ---------- impostazioni (PIN + frigoriferi) ---------- */
+var tokSet = sessionStorage.getItem("haccp_token")||"";
+function authParams(extra){
+  var o={}; if(extra) Object.keys(extra).forEach(function(k){o[k]=extra[k];});
+  if(tokSet) o.token=tokSet; return o;
+}
+function vistaImpostazioni(){
+  setNav("impostazioni");
+  if(!API) return noApi();
+  if(!tokSet) return renderPin();
+  $app.innerHTML='<div class="loading">Caricamento…</div>';
+  apiSoft(authParams({azione:"impostazioni"})).then(function(j){
+    if(!j.ok){
+      if(j.codice==="manca") return renderPin(j.errore, true);
+      if((j.errore||"").indexOf("sconosciuta")>=0) return renderPin("Per modificare i frigoriferi serve un aggiornamento dello script (una volta sola). I controlli giornalieri funzionano già.", true);
+      tokSet=""; try{sessionStorage.removeItem("haccp_token");}catch(e){}
+      return renderPin(j.errore||"Inserisci il PIN.");
+    }
+    state.cfg=j.config; renderImpostazioni();
+  }).catch(function(e){ $app.innerHTML='<div class="banner err">'+esc(e.message)+'</div>'; });
+}
+function renderPin(msg, blocco){
+  var h='<h2>Impostazioni</h2><p style="color:var(--muted);margin-top:0">Riservate al responsabile. I controlli giornalieri non chiedono il PIN.</p>';
+  if(blocco) h+='<div class="banner'+(String(msg||"").indexOf("già")>=0?"":" err")+'">'+esc(msg||"")+'</div>';
+  else {
+    h+='<div class="pin-dots" id="dots"><i></i><i></i><i></i><i></i></div>';
+    h+='<div class="pin" id="pad">';
+    for(var i=1;i<=9;i++) h+='<button type="button" data-d="'+i+'">'+i+'</button>';
+    h+='<button type="button" data-d="b" aria-label="Cancella">⌫</button><button type="button" data-d="0">0</button><button type="button" class="ok" data-d="ok">OK</button></div>';
+    h+='<div class="msg" id="pmsg">'+esc(msg||"")+'</div>';
+  }
+  $app.innerHTML=h;
+  if(blocco) return;
+  var digits="";
+  function paint(){ var ds=$app.querySelectorAll("#dots i"); for(var i=0;i<4;i++) ds[i].classList.toggle("on", i<digits.length); }
+  function invia(){
+    if(digits.length!==4){ $app.querySelector("#pmsg").textContent="Inserisci le 4 cifre."; return; }
+    var btn=$app.querySelector("[data-d=ok]"); if(btn) btn.disabled=true;
+    $app.querySelector("#pmsg").textContent="Verifico…";
+    apiSoft({azione:"verificaPin",pin:digits}).then(function(j){
+      digits=""; paint();
+      if(!j.ok){
+        if((j.errore||"").indexOf("sconosciuta")>=0) return renderPin("Per modificare i frigoriferi serve un aggiornamento dello script (una volta sola). I controlli giornalieri funzionano già.", true);
+        if(j.codice==="manca") return renderPin(j.errore, true);
+        $app.querySelector("#pmsg").textContent=j.errore||"PIN non corretto.";
+        if(btn) btn.disabled=false; return;
+      }
+      tokSet=j.token||""; try{sessionStorage.setItem("haccp_token",tokSet);}catch(e){}
+      vistaImpostazioni();
+    }).catch(function(e){ $app.querySelector("#pmsg").textContent=e.message; if(btn) btn.disabled=false; });
+  }
+  Array.prototype.forEach.call($app.querySelectorAll("#pad [data-d]"),function(b){
+    b.onclick=function(){
+      var d=b.getAttribute("data-d");
+      if(d==="b") digits=digits.slice(0,-1);
+      else if(d==="ok") return invia();
+      else if(digits.length<4) digits+=d;
+      paint();
+      if(digits.length===4) invia();
+    };
+  });
+}
+function renderImpostazioni(){
+  var c=state.cfg, lista=(c.frigoriferiTutti||c.frigoriferi).slice();
+  var h='<h2>Frigoriferi</h2><p style="color:var(--muted);margin-top:0">Puoi aggiungere, numerare, rinominare, cambiare sede e range, riordinare. Se togli un frigo dai controlli, lo storico resta nel registro.</p>';
+  lista.forEach(function(f,i){
+    h+='<div class="fc'+(f.attivo===false?' off':'')+'" data-id="'+esc(f.id)+'"><div class="ord"><button type="button" data-m="-1" '+(i===0?'disabled':'')+' aria-label="Su">▲</button><button type="button" data-m="1" '+(i===lista.length-1?'disabled':'')+' aria-label="Giù">▼</button></div>';
+    h+='<div class="body"><b>'+esc(etichetta(f))+(f.attivo===false?' · non in uso':'')+'</b><span>'+esc(f.sede)+' · '+fmtR(f.min)+' ÷ '+fmtR(f.max)+' °C · predef. '+fmtR(f.def)+'</span></div>';
+    h+='<button type="button" class="edit" data-edit="'+esc(f.id)+'">Modifica</button></div>';
+  });
+  h+='<button class="save" id="addF">Aggiungi frigorifero</button>';
+  h+='<h2>Schede di pulizia</h2><div class="banner">Le schede (cosa pulire in ogni ambiente, con frequenza giornaliera, settimanale o mensile, prodotto e metodo) le prepariamo insieme, in un pomeriggio. Lo spazio nel registro è già pronto, senza contenuti.</div>';
+  $app.innerHTML=h;
+  document.getElementById("addF").onclick=function(){ formFrigo(null); };
+  Array.prototype.forEach.call($app.querySelectorAll("[data-edit]"),function(b){
+    b.onclick=function(){ var id=b.getAttribute("data-edit"); formFrigo(lista.filter(function(f){return f.id===id;})[0]); };
+  });
+  Array.prototype.forEach.call($app.querySelectorAll("[data-m]"),function(b){
+    b.onclick=function(){
+      var card=b.closest(".fc"), id=card.getAttribute("data-id"), dir=parseInt(b.getAttribute("data-m"),10);
+      var ids=lista.map(function(f){return f.id;}); var i=ids.indexOf(id), j=i+dir;
+      if(j<0||j>=ids.length) return;
+      var t=ids[i]; ids[i]=ids[j]; ids[j]=t;
+      api(authParams({azione:"ordineFrighi",d:JSON.stringify({ids:ids})})).then(function(r){ state.cfg=r.config; renderImpostazioni(); toast("Ordine salvato"); }).catch(function(e){ toast(e.message,true); });
+    };
+  });
+}
+function formFrigo(f){
+  var isNew=!f, sedi=(state.cfg.sedi||[]).map(function(s){return s.nome;});
+  if(!sedi.length) sedi=["Laboratorio","Negozio"];
+  var sede=f?f.sede:sedi[0], on=f?f.attivo!==false:true;
+  var m=modal('<button class="close" aria-label="Chiudi">×</button><h3>'+(isNew?'Nuovo frigorifero':'Modifica frigorifero')+'</h3>'+
+    '<div class="sub">'+(isNew?'Aggiungilo ai controlli giornalieri.':'Se lo togli dai controlli, le rilevazioni già fatte restano nel registro.')+'</div>'+
+    '<label class="f">Numero (Frigo 1, Frigo 2…)</label><input type="number" id="num" min="1" max="99" inputmode="numeric" value="'+(f&&f.numero!=null?f.numero:'')+'">'+
+    '<label class="f">Nome</label><input type="text" id="nm" maxlength="80" placeholder="Es. Cella 2, vetrina, pozzetto" value="'+esc(f?f.nome:"")+'">'+
+    '<label class="f">Sede</label><div class="pills" id="se">'+(sedi.map(function(n){return '<button type="button" class="pill'+(n===sede?' on':'')+'" data-s="'+esc(n)+'">'+esc(n)+'</button>';}).join(""))+'</div>'+
+    '<div class="row3"><label class="f">Min °C<input type="number" id="mn" step="0.1" value="'+(f?f.min:"")+'"></label><label class="f">Max °C<input type="number" id="mx" step="0.1" value="'+(f?f.max:"")+'"></label><label class="f">Predef. °C<input type="number" id="df" step="0.1" value="'+(f?f.def:"")+'"></label></div>'+
+    '<div class="msg" id="msg"></div><button class="save" id="sv">Salva</button>'+
+    (isNew?'':(on?'<button class="save sec" id="off">Togli dai controlli giornalieri</button>':'<button class="save ghost" id="on">Rimetti in uso</button>')));
+  var el=m.el, msg=el.querySelector("#msg");
+  Array.prototype.forEach.call(el.querySelectorAll("[data-s]"),function(b){ b.onclick=function(){ sede=b.getAttribute("data-s"); Array.prototype.forEach.call(el.querySelectorAll("[data-s]"),function(x){x.classList.toggle("on",x===b);}); }; });
+  function payload(attivo){
+    return {id:f?f.id:"", nome:el.querySelector("#nm").value.trim(), sede:sede, numero:el.querySelector("#num").value.trim(), min:el.querySelector("#mn").value, max:el.querySelector("#mx").value, def:el.querySelector("#df").value, attivo:attivo};
+  }
+  function invia(attivo, btn, okMsg){
+    btn.disabled=true; msg.textContent=""; var old=btn.textContent; btn.textContent="Salvo…";
+    api(authParams({azione:"salvaFrigo",d:JSON.stringify(payload(attivo))})).then(function(j){
+      state.cfg=j.config; m.chiudi(); toast(okMsg||"Salvato ✔"); renderImpostazioni();
+    }).catch(function(e){ btn.disabled=false; btn.textContent=old; msg.textContent=e.message; });
+  }
+  el.querySelector("#sv").onclick=function(){ invia(on, this, "Salvato ✔"); };
+  var off=el.querySelector("#off"); if(off) off.onclick=function(){ if(!confirm("Il frigo sparisce dai controlli di ogni giorno. Lo storico già registrato resta nel registro mensile. Continuo?")) return; invia(false, this, "Tolto dai controlli. Lo storico resta."); };
+  var onb=el.querySelector("#on"); if(onb) onb.onclick=function(){ invia(true, this, "Rimesso in uso"); };
+}
+
 route();
 })();
 </script>
