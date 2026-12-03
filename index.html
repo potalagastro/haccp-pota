@@ -122,6 +122,9 @@ input[type=text],input[type=number]{width:100%;font:inherit;font-size:17px;borde
 .pin button{height:64px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:26px;font-weight:700}
 .pin button.ok{background:var(--green);color:#fff;border-color:var(--green);font-size:16px}
 .fc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+.fl{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start}
+.fl .body{flex:1;min-width:0}.fl .body b{display:block;font-size:17px}.fl .body span{display:block;font-size:13.5px;color:var(--muted)}
+.fl .edit{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font-size:15px;font-weight:700}
 .fc.off{background:#f3f1ea;opacity:.8}
 .fc .ord{display:flex;flex-direction:column;gap:4px}
 .fc .ord button{width:40px;height:32px;border:1px solid var(--line);border-radius:8px;background:#f3f1e8;font-size:16px}
@@ -132,6 +135,36 @@ input[type=text],input[type=number]{width:100%;font:inherit;font-size:17px;borde
 .fc .edit{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font-size:15px;font-weight:700}
 .save.sec{background:#fff;color:var(--red);border:2px solid var(--red);margin-top:10px}
 .save.ghost{background:#fff;color:var(--greenD);border:2px solid var(--green);margin-top:10px}
+
+/* abbattitore */
+.item.new{border:2px dashed var(--green);background:#f6fcf8;min-height:60px}
+.item.new .plus{width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-size:24px;line-height:28px;text-align:center;flex:none}
+.item.run{border-color:#ecd08a;background:var(--amberL)}
+.item.run .dot{background:var(--amber);border-color:var(--amber)}
+.item.run.late{border-color:#f0b4b4;background:#fff6f6}.item.run.late .dot{background:var(--red);border-color:var(--red)}
+.item .v2{font-size:15px;font-weight:700;white-space:nowrap;text-align:right;color:#6b4a07}
+.item.run.late .v2{color:var(--red)}
+.tag.run{background:var(--amber);color:#fff}
+button.banner{display:block;width:100%;text-align:left;font:inherit;font-weight:700}
+.sum{background:#f6f4ec;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 4px;font-size:15px}
+.sum div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.sum div span:first-child{color:var(--muted)}
+.sum div span:last-child{text-align:right;font-weight:600}
+.prov{display:inline-block;font-size:11.5px;font-weight:700;background:var(--amberL);color:#6b4a07;border:1px solid #ecd08a;border-radius:8px;padding:1px 7px;vertical-align:middle}
+.tf{display:flex;gap:8px;align-items:stretch}
+.tf input{flex:1;min-width:0;text-align:center;font-size:28px;font-weight:700;padding:8px}
+.tf button{width:54px;border-radius:14px;border:1px solid var(--line);background:#f3f1e8;font-size:26px;font-weight:600}
+.tf button.sg{font-size:22px}
+input[type=time],input[type=date]{width:100%;font:inherit;font-size:19px;border:1px solid #c9c4b1;border-radius:12px;padding:10px;background:#fff;color:inherit;min-height:48px}
+.tm{display:flex;gap:8px}.tm input{flex:1}.tm button{border:1px solid var(--line);background:#f3f1e8;border-radius:12px;padding:0 14px;font-size:16px;font-weight:700}
+.pill.big{flex:1;text-align:center;padding:14px 8px}
+.pill small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.esito small{display:block;font-weight:500;font-size:14px;letter-spacing:0;margin-top:3px}
+.esito.neu{background:#f3f1e8;color:var(--muted);border:2px dashed var(--line);font-weight:600;font-size:16px}
+.esito .bad{text-decoration:underline}
+.lnk{display:block;width:100%;margin-top:10px;border:0;background:none;color:var(--greenD);font-weight:700;font-size:15px;padding:10px;text-decoration:underline}
+.lnk.red{color:var(--red)}
+table.r td.run{background:#fdf3dc}
 </style>
 </head>
 <body>
@@ -183,6 +216,28 @@ function apiSoft(params){
           function(e){ clearTimeout(to); throw (e&&e.name==="AbortError")?new Error("Connessione lenta, riprova."):new Error("Nessuna connessione o servizio non raggiungibile. Riprova."); });
 }
 
+
+/* ---------- abbattitore: utilità ---------- */
+function oraAdesso(){ return new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()); }
+function minAss(iso,hm){ var a=iso.split("-"), t=hm.split(":"); return Date.UTC(+a[0],+a[1]-1,+a[2],+t[0],+t[1])/60000; }
+function adessoMin(){ return minAss(oggiLocale(),oraAdesso()); }
+function parseT(v){ v=String(v==null?"":v).replace(/\u2212/g,"-").replace(",",".").replace(/\s/g,""); if(!/^[+-]?\d+(\.\d+)?$/.test(v)) return null; return parseFloat(v); }
+function fmtS(n){ return (n>0?"+":"")+fmtR(n); }
+function dataBreve(iso){ var a=String(iso||"").split("-"); return a.length===3?(a[2]+"/"+a[1]):""; }
+function limAbb(t){ var l=state.cfg&&state.cfg.abbattitore&&state.cfg.abbattitore[t]; return l||null; }
+function limTxt(l){ return "≤ "+fmtS(l.tempMax)+" °C entro "+l.minuti+" min"; }
+function cicloLabel(t){ return t==="negativo"?"negativo":"positivo"; }
+function tempField(id){ return '<div class="tf"><button type="button" class="sg" data-sg="'+id+'" aria-label="Cambia segno più/meno">±</button><input type="text" inputmode="decimal" id="'+id+'" autocomplete="off" placeholder="°C"><button type="button" data-st="-1" data-for="'+id+'" aria-label="Meno 1">−</button><button type="button" data-st="1" data-for="'+id+'" aria-label="Più 1">+</button></div>'; }
+function bindTemp(el,id,onch){
+  var inp=el.querySelector("#"+id);
+  el.querySelector('[data-sg="'+id+'"]').onclick=function(){ var v=String(inp.value).trim(); if(!v){ inp.value="-"; inp.focus(); } else if(v.charAt(0)==="-") inp.value=v.slice(1); else inp.value="-"+v.replace(/^\+/,""); onch(); };
+  Array.prototype.forEach.call(el.querySelectorAll('[data-for="'+id+'"]'),function(b){ b.onclick=function(){ var n=parseT(inp.value); if(n===null){ inp.focus(); return; } inp.value=String(Math.round((n+parseInt(b.getAttribute("data-st"),10))*10)/10); onch(); }; });
+  inp.oninput=onch;
+}
+function opPillsAb(sel){
+  return '<label class="f">Chi sei? (firma)</label><div class="pills" id="ops">'+state.cfg.operatori.map(function(n){return '<button type="button" class="pill'+(n===sel?' on':'')+'" data-op="'+esc(n)+'">'+esc(n)+'</button>';}).join("")+'</div>';
+}
+
 /* ---------- routing ---------- */
 function route(){
   var h = location.hash.replace(/^#/,"")||"/";
@@ -222,6 +277,7 @@ function renderHome(){
   c.ambienti.forEach(function(a){ if(trovaPul(a)) fatti++; else manca.push({k:"p",id:a.id,n:"Pulizia "+a.nome+" · "+a.sede}); });
   var h='';
   h+='<div class="datebar"><button id="prev" aria-label="Giorno prima">‹</button><label><span>Giorno da compilare'+(data===oggi?' · oggi':'')+'</span><b>'+esc(dataLunga(data))+'</b><input type="date" id="dp" value="'+data+'" max="'+oggi+'"></label><button id="next" aria-label="Giorno dopo"'+(data>=oggi?' disabled':'')+'>›</button></div>';
+  if(g.abbattitore&&g.abbattitore.inCorso.length) h+='<button class="banner" id="abgo">⏱ '+g.abbattitore.inCorso.length+(g.abbattitore.inCorso.length===1?' prodotto in abbattitore in corso':' prodotti in abbattitore in corso')+' · tocca per vedere</button>';
   if(data!==oggi) h+='<div class="banner">Stai compilando un giorno passato. <a href="#/" id="goto">Torna a oggi</a></div>';
   var pct=tot?Math.round(fatti/tot*100):0;
   h+='<div class="prog'+(fatti===tot&&tot?' done':'')+'"><div class="big"><b>'+fatti+'/'+tot+'</b><span>'+(fatti===tot&&tot?'Tutto fatto ✔':'controlli fatti')+'</span></div><div class="bar"><i style="width:'+pct+'%"></i></div>';
@@ -238,17 +294,20 @@ function renderHome(){
     var r=trovaPul(a);
     h+='<button class="item'+(r?' ok':'')+'" data-k="p" data-id="'+a.id+'"><span class="dot"></span><span class="t"><b>'+esc(a.nome)+'</b><span>'+esc(a.sede)+(r?' · '+esc(r.operatore):'')+'</span></span>'+(r?'<span class="tag ok">FATTA</span>':'')+'</button>';
   });
+
+  h+=renderAbbHome(g,data,oggi);
   h+='<h2>Olio friggitrice <small>facoltativo</small></h2>';
   var o=g.olio;
   h+='<button class="item'+(o?' ok':'')+'" data-k="o"><span class="dot"></span><span class="t"><b>Controllo olio</b><span>'+(o?esc(o.esito)+(o.cambiato==="Sì"?' · olio cambiato':'')+' · '+esc(o.operatore):'Solo nei giorni in cui si frigge')+'</span></span>'+(o?'':'<span class="tag opt">OPZIONALE</span>')+'</button>';
   h+='<a class="link" href="#/registro/'+data.slice(0,7)+'">Registro del mese e stampa PDF</a>';
-  h+='<a class="link" href="#/impostazioni">Impostazioni frigoriferi</a>';
+  h+='<a class="link" href="#/impostazioni">Impostazioni (frigoriferi e abbattitore)</a>';
   $app.innerHTML=h;
   var dp=document.getElementById("dp");
   dp.onchange=function(){ if(dp.value){ location.hash="#/?d="+dp.value; if(location.hash==="#/?d="+dp.value) {} } };
   document.getElementById("prev").onclick=function(){ location.hash="#/?d="+addDays(data,-1); };
   document.getElementById("next").onclick=function(){ if(data<oggi) location.hash="#/?d="+addDays(data,1); };
   var go=document.getElementById("goto"); if(go) go.onclick=function(){ state.data=oggi; };
+  var abgo=document.getElementById("abgo"); if(abgo) abgo.onclick=function(){ var t=document.getElementById("abSec"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); };
   Array.prototype.forEach.call($app.querySelectorAll("[data-k]"),function(b){
     b.onclick=function(){ apri(b.getAttribute("data-k"),b.getAttribute("data-id")); };
   });
@@ -274,6 +333,8 @@ function modal(html){
   return {el:ov.firstChild,chiudi:chiudi};
 }
 function apri(k,id){
+  if(k==="ab-new") return formAbbInizio(null);
+  if(k==="ab-end"||k==="ab-view"){ var ab=state.giorno.abbattitore, c=null; ab.inCorso.concat(ab.giorno).forEach(function(x){ if(x.id===id) c=x; }); if(!c) return; return k==="ab-end"?formAbbFine(c):formAbbVedi(c); }
   if(k==="t") return formTemp(state.cfg.frigoriferi.filter(function(f){return f.id===id;})[0]);
   if(k==="p") return formPul(state.cfg.ambienti.filter(function(a){return a.id===id;})[0]);
   formOlio();
@@ -329,6 +390,148 @@ function formOlio(){
     inviaSalva(m,this,el.querySelector("#msg"),{tipo:"olio",esito:es,cambiato:cam,note:el.querySelector("#nt").value.trim()}); };
 }
 
+
+/* ---------- abbattitore ---------- */
+function provBadge(t){ var l=limAbb(t); return (l&&!l.confermato)?' <span class="prov">PROVVISORIO · da confermare col manuale</span>':''; }
+function renderAbbHome(g,data,oggi){
+  var ab=g.abbattitore, h='<h2 id="abSec">Abbattitore <small>registro cicli</small></h2>';
+  if(!ab) return h+'<div class="banner">Il registro dell’abbattitore sarà attivo dopo l’aggiornamento dello script (vedi istruzioni).</div>';
+  var lp=limAbb("positivo"), ln=limAbb("negativo");
+  if(lp&&ln&&!(lp.confermato&&ln.confermato)) h+='<div class="banner">Limiti <b>provvisori</b>, da confermare col manuale: positivo '+esc(limTxt(lp))+' · negativo '+esc(limTxt(ln))+'.</div>';
+  h+='<button class="item new" data-k="ab-new"><span class="plus">+</span><span class="t"><b>Nuovo ciclo: inizio</b><span>Prodotto che entra in abbattitore</span></span></button>';
+  var now=adessoMin();
+  ab.inCorso.forEach(function(c){
+    var l=limAbb(c.ciclo), el=now-minAss(c.data,c.oraInizio), late=l&&el>l.minuti;
+    h+='<button class="item run'+(late?' late':'')+'" data-k="ab-end" data-id="'+esc(c.id)+'"><span class="dot"></span><span class="t"><b>'+esc(c.prodotto)+'</b><span>Ciclo '+esc(cicloLabel(c.ciclo))+' · inizio '+esc(c.oraInizio)+(c.data!==oggi?' del '+esc(dataBreve(c.data)):'')+' · '+fmtR(c.tIn)+' °C'+(c.lotto?' · '+esc(c.lotto):'')+'</span><span>'+esc(c.opInizio)+' · tocca per concludere</span></span><span class="v2">'+(el>=0?'da '+el+' min':'')+(late?'<br>OLTRE LIMITE':'')+'</span></button>';
+  });
+  if(!ab.inCorso.length) h+='<div style="color:var(--muted);font-size:14px;margin:0 4px 10px">Nessun prodotto in abbattitore in questo momento.</div>';
+  if(ab.giorno.length) h+='<div style="font-size:13px;color:var(--muted);margin:10px 4px 6px">Cicli conclusi · '+esc(dataBreve(data))+'</div>';
+  ab.giorno.forEach(function(c){
+    var ann=c.stato==="ANNULLATO", nc=c.esito==="NON CONFORME";
+    h+='<button class="item'+(ann?'':(nc?' nc':' ok'))+'" data-k="ab-view" data-id="'+esc(c.id)+'"><span class="dot"></span><span class="t"><b>'+esc(c.prodotto)+'</b><span>'+(ann?'ANNULLATO · '+esc(c.note):'Ciclo '+esc(cicloLabel(c.ciclo))+' · '+esc(c.oraInizio)+' → '+esc(c.oraFine)+' · '+esc(c.durata)+' min · '+fmtR(c.tOut)+' °C')+'</span></span>'+(ann?'<span class="tag opt">ANNULLATO</span>':'<span class="tag '+(nc?'nc':'ok')+'">'+(nc?'NON CONF.':'CONFORME')+'</span>')+'</button>';
+  });
+  return h;
+}
+function abbInvia(m,btn,msg,op,payload,okMsg){
+  if(!op){ msg.textContent="Scegli chi sei (firma)."; return; }
+  payload.operatore=op; if(!payload.data) payload.data=state.oggi||oggiLocale();
+  btn.disabled=true; msg.textContent=""; var old=btn.textContent; btn.textContent="Salvo…";
+  api({azione:"salva",d:JSON.stringify(payload)}).then(function(j){
+    m.chiudi(); toast(j.esito==="NON CONFORME"?"Ciclo concluso: NON CONFORME registrato":okMsg); vistaHome(state.data);
+  }).catch(function(e){ btn.disabled=false; btn.textContent=old; msg.textContent=e.message; });
+}
+function formAbbInizio(c){
+  var oggi=state.oggi||oggiLocale(), lp=limAbb("positivo"), ln=limAbb("negativo"), ciclo=c?c.ciclo:"", op="";
+  var rec=(state.giorno.abbattitore.prodotti||[]);
+  var dt=c?c.data:state.data;
+  var m=modal('<button class="close" aria-label="Chiudi">×</button><h3>'+(c?'Correggi inizio ciclo':'Nuovo ciclo abbattitore')+'</h3><div class="sub">Inizio: appena il prodotto entra in abbattitore. La fine si registra dopo.</div>'+
+    '<label class="f">Prodotto *</label><input type="text" id="pr" maxlength="120" autocomplete="off" placeholder="Scrivi il prodotto">'+
+    (rec.length&&!c?'<div class="pills" id="rec" style="margin-top:8px">'+rec.map(function(n){return '<button type="button" class="pill" data-pr="'+esc(n)+'">'+esc(n)+'</button>';}).join("")+'</div>':'')+
+    '<label class="f">Lotto / quantità (facoltativo)</label><input type="text" id="lt" maxlength="80" autocomplete="off" placeholder="Es. lotto, kg o vaschette">'+
+    '<label class="f">Tipo di ciclo *</label><div class="pills" id="ci"><button type="button" class="pill big" data-c="positivo">Positivo<small>'+(lp?esc(limTxt(lp)):'')+'</small></button><button type="button" class="pill big" data-c="negativo">Negativo<small>'+(ln?esc(limTxt(ln)):'')+'</small></button></div><div style="margin-top:6px" id="pv"></div>'+
+    '<label class="f">Temperatura al cuore in ingresso *</label>'+tempField("ti")+
+    '<label class="f">Ora di inizio *</label><div class="tm"><input type="time" id="oi"><button type="button" id="ad">Adesso</button></div>'+
+    '<label class="f">Data</label><input type="date" id="dt" max="'+oggi+'" value="'+dt+'">'+
+    opPillsAb(op)+'<div class="msg" id="msg"></div><button class="save" id="sv">'+(c?'Salva correzione':'Avvia ciclo')+'</button>');
+  var el=m.el, msg=el.querySelector("#msg");
+  if(c){ el.querySelector("#pr").value=c.prodotto; el.querySelector("#lt").value=c.lotto||""; el.querySelector("#ti").value=String(c.tIn); el.querySelector("#oi").value=c.oraInizio; }
+  else if(dt===oggi) el.querySelector("#oi").value=oraAdesso(); // solo suggerimento, modificabile
+  function pv(){ el.querySelector("#pv").innerHTML=ciclo?provBadge(ciclo):""; }
+  function ci(){ Array.prototype.forEach.call(el.querySelectorAll("[data-c]"),function(b){ b.classList.toggle("on",b.getAttribute("data-c")===ciclo); }); pv(); }
+  Array.prototype.forEach.call(el.querySelectorAll("[data-c]"),function(b){ b.onclick=function(){ ciclo=b.getAttribute("data-c"); ci(); }; });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-pr]"),function(b){ b.onclick=function(){ el.querySelector("#pr").value=b.getAttribute("data-pr"); }; });
+  ci(); bindTemp(el,"ti",function(){});
+  el.querySelector("#ad").onclick=function(){ el.querySelector("#oi").value=oraAdesso(); };
+  Array.prototype.forEach.call(el.querySelectorAll("[data-op]"),function(b){ b.onclick=function(){ op=b.getAttribute("data-op"); Array.prototype.forEach.call(el.querySelectorAll("[data-op]"),function(x){x.classList.toggle("on",x===b);}); }; });
+  el.querySelector("#sv").onclick=function(){
+    var pr=el.querySelector("#pr").value.trim(), ti=parseT(el.querySelector("#ti").value), oi=el.querySelector("#oi").value, d=el.querySelector("#dt").value;
+    if(!pr){ msg.textContent="Scrivi il prodotto."; return; }
+    if(!ciclo){ msg.textContent="Scegli il tipo di ciclo."; return; }
+    if(ti===null){ msg.textContent="Scrivi la temperatura al cuore in ingresso."; return; }
+    if(!oi){ msg.textContent="Indica l’ora di inizio."; return; }
+    if(!d){ msg.textContent="Indica la data."; return; }
+    abbInvia(m,this,msg,op,{tipo:"abbattitore_inizio",id:c?c.id:"",data:d,prodotto:pr,lotto:el.querySelector("#lt").value.trim(),ciclo:ciclo,tIn:ti,oraInizio:oi},c?"Correzione salvata ✔":"Ciclo avviato ✔");
+  };
+}
+function formAbbFine(c){
+  var oggi=state.oggi||oggiLocale(), l=limAbb(c.ciclo), op="";
+  var m=modal('<button class="close" aria-label="Chiudi">×</button><h3>Concludi ciclo</h3><div class="sub">'+esc(c.prodotto)+(c.lotto?' · '+esc(c.lotto):'')+'</div>'+
+    '<div class="sum"><div><span>Ciclo</span><span>'+esc(cicloLabel(c.ciclo))+'</span></div><div><span>Limite</span><span>'+(l?esc(limTxt(l)):'—')+'</span></div><div><span>Inizio</span><span>'+(c.data!==oggi?esc(dataBreve(c.data))+' ':'')+esc(c.oraInizio)+' · '+fmtR(c.tIn)+' °C</span></div><div><span>Inizio firmato da</span><span>'+esc(c.opInizio)+'</span></div></div>'+(l&&!l.confermato?'<div style="margin-top:6px">'+provBadge(c.ciclo)+'</div>':'')+
+    '<label class="f">Ora di fine *</label><div class="tm"><input type="time" id="of"><button type="button" id="ad">Adesso</button></div>'+
+    '<label class="f">Data di fine</label><input type="date" id="df" min="'+c.data+'" max="'+oggi+'" value="'+oggi+'">'+
+    '<label class="f">Temperatura al cuore in uscita *</label>'+tempField("to")+
+    '<div class="esito neu" id="es"></div>'+
+    '<div id="ncb" hidden><label class="f">Qual è il problema? *</label><textarea id="pb" maxlength="400" placeholder="Es. prodotto non arrivato a temperatura"></textarea><label class="f">Azione correttiva *</label><textarea id="az" maxlength="400" placeholder="Es. ciclo prolungato, prodotto da scartare"></textarea></div>'+
+    '<label class="f">Note (facoltativo)</label><textarea id="nt" maxlength="300" style="min-height:52px"></textarea>'+
+    opPillsAb(op)+'<div class="msg" id="msg"></div><button class="save" id="sv">Concludi ciclo</button>'+
+    '<button type="button" class="lnk" id="cor">Correggi i dati di inizio</button><button type="button" class="lnk red" id="ann">Annulla ciclo (inserito per errore)</button>');
+  var el=m.el, msg=el.querySelector("#msg"), es=el.querySelector("#es"), ncb=el.querySelector("#ncb"), sv=el.querySelector("#sv");
+  el.querySelector("#of").value=oraAdesso(); // suggerimento modificabile
+  function stato(){
+    var of=el.querySelector("#of").value, df=el.querySelector("#df").value, t=parseT(el.querySelector("#to").value);
+    ncb.hidden=true; sv.classList.remove("nc"); msg.textContent="";
+    if(!of||!df||t===null||!l){ es.className="esito neu"; es.textContent="Inserisci ora e temperatura di uscita"; return null; }
+    var dur=minAss(df,of)-minAss(c.data,c.oraInizio);
+    if(dur<=0){ es.className="esito neu"; es.textContent="L’ora di fine deve essere dopo l’inizio"; return null; }
+    var okT=t<=l.tempMax, okD=dur<=l.minuti, ok=okT&&okD;
+    es.className="esito "+(ok?"ok":"nc");
+    es.innerHTML=(ok?"CONFORME":"NON CONFORME")+'<small>Durata '+(okD?'':'<b class="bad">')+dur+' min'+(okD?'':'</b>')+' (max '+l.minuti+') · cuore '+(okT?'':'<b class="bad">')+fmtR(t)+' °C'+(okT?'':'</b>')+' (max '+fmtS(l.tempMax)+')</small>';
+    ncb.hidden=ok; sv.classList.toggle("nc",!ok);
+    return {ok:ok,t:t,of:of,df:df};
+  }
+  ["of","df"].forEach(function(i){ el.querySelector("#"+i).oninput=stato; el.querySelector("#"+i).onchange=stato; });
+  el.querySelector("#ad").onclick=function(){ el.querySelector("#of").value=oraAdesso(); el.querySelector("#df").value=oggi; stato(); };
+  bindTemp(el,"to",stato); stato();
+  Array.prototype.forEach.call(el.querySelectorAll("[data-op]"),function(b){ b.onclick=function(){ op=b.getAttribute("data-op"); Array.prototype.forEach.call(el.querySelectorAll("[data-op]"),function(x){x.classList.toggle("on",x===b);}); }; });
+  sv.onclick=function(){
+    var r=stato(); if(!r){ msg.textContent="Controlla ora e temperatura di uscita."; return; }
+    var pb=el.querySelector("#pb").value.trim(), az=el.querySelector("#az").value.trim();
+    if(!r.ok&&(!pb||!az)){ msg.textContent="Fuori limite: scrivi problema e azione correttiva."; return; }
+    abbInvia(m,sv,msg,op,{tipo:"abbattitore_fine",id:c.id,data:oggi,dataFine:r.df,oraFine:r.of,tOut:r.t,problema:r.ok?"":pb,azione:r.ok?"":az,note:el.querySelector("#nt").value.trim()},"Ciclo concluso ✔");
+  };
+  el.querySelector("#cor").onclick=function(){ m.chiudi(); formAbbInizio(c); };
+  el.querySelector("#ann").onclick=function(){
+    if(!op){ msg.textContent="Scegli chi sei (firma) per annullare."; return; }
+    var why=window.prompt("Perché annulli il ciclo? (obbligatorio, resta scritto nel registro)"); if(why===null) return;
+    why=why.trim(); if(!why){ msg.textContent="Serve il motivo dell’annullamento."; return; }
+    abbInvia(m,sv,msg,op,{tipo:"abbattitore_annulla",id:c.id,data:oggi,note:why},"Ciclo annullato");
+  };
+}
+function formAbbVedi(c){
+  var ann=c.stato==="ANNULLATO";
+  var rows=[["Prodotto",c.prodotto],["Lotto / quantità",c.lotto||"—"],["Ciclo",cicloLabel(c.ciclo)],["Limite",c.limite||"—"],["Inizio",dataBreve(c.data)+" "+c.oraInizio+" · "+fmtR(c.tIn)+" °C"],["Firmato inizio",c.opInizio]];
+  if(!ann) rows=rows.concat([["Fine",dataBreve(c.dataFine)+" "+c.oraFine+" · "+fmtR(c.tOut)+" °C"],["Durata",c.durata+" min"],["Firmato fine",c.opFine]]);
+  else rows.push(["Annullato da",c.opFine]);
+  var m=modal('<button class="close" aria-label="Chiudi">×</button><h3>'+esc(c.prodotto)+'</h3><div class="sub">Ciclo '+(ann?'annullato':'concluso')+'</div>'+
+    (ann?'':'<div class="esito '+(c.esito==="NON CONFORME"?'nc':'ok')+'">'+esc(c.esito)+'</div>')+
+    '<div class="sum">'+rows.map(function(r){return '<div><span>'+esc(r[0])+'</span><span>'+esc(r[1])+'</span></div>';}).join("")+'</div>'+
+    (c.problema?'<label class="f">Problema</label><div>'+esc(c.problema)+'</div>':'')+(c.azione?'<label class="f">Azione correttiva</label><div>'+esc(c.azione)+'</div>':'')+(c.note?'<label class="f">'+(ann?'Motivo annullamento':'Note')+'</label><div>'+esc(c.note)+'</div>':'')+
+    '<button class="save ghost" id="ok">Chiudi</button>');
+  m.el.querySelector("#ok").onclick=m.chiudi;
+}
+function formLimiti(t){
+  var l=state.cfg.abbattitore[t], conf=!!l.confermato;
+  var m=modal('<button class="close" aria-label="Chiudi">×</button><h3>Limiti abbattitore · '+esc(cicloLabel(t))+'</h3><div class="sub">Il prodotto è conforme se arriva alla temperatura al cuore indicata (o più bassa) entro i minuti indicati.</div>'+
+    '<label class="f">Temperatura al cuore massima (°C)</label>'+tempField("lt")+
+    '<label class="f">Minuti massimi</label><input type="number" id="lm" min="1" max="720" inputmode="numeric">'+
+    '<label class="f">Confermati dal manuale di autocontrollo?</label><div class="pills" id="cf"><button type="button" class="pill" data-v="Sì">Sì, confermati</button><button type="button" class="pill" data-v="No">No, ancora provvisori</button></div>'+
+    '<div class="msg" id="msg"></div><button class="save" id="sv">Salva</button>');
+  var el=m.el, msg=el.querySelector("#msg");
+  el.querySelector("#lt").value=String(l.tempMax); el.querySelector("#lm").value=l.minuti;
+  bindTemp(el,"lt",function(){});
+  function p(){ Array.prototype.forEach.call(el.querySelectorAll("#cf .pill"),function(b){ b.classList.toggle("on",(b.getAttribute("data-v")==="Sì")===conf); }); }
+  Array.prototype.forEach.call(el.querySelectorAll("#cf .pill"),function(b){ b.onclick=function(){ conf=b.getAttribute("data-v")==="Sì"; p(); }; }); p();
+  el.querySelector("#sv").onclick=function(){
+    var tm=parseT(el.querySelector("#lt").value), mi=parseInt(el.querySelector("#lm").value,10), btn=this;
+    if(tm===null){ msg.textContent="Scrivi la temperatura."; return; }
+    if(isNaN(mi)){ msg.textContent="Scrivi i minuti."; return; }
+    btn.disabled=true; msg.textContent=""; btn.textContent="Salvo…";
+    api(authParams({azione:"salvaLimitiAbbattitore",d:JSON.stringify({ciclo:t,tempMax:tm,minuti:mi,confermato:conf})})).then(function(j){
+      state.cfg=j.config; m.chiudi(); toast("Limiti salvati ✔"); renderImpostazioni();
+    }).catch(function(e){ btn.disabled=false; btn.textContent="Salva"; msg.textContent=e.message; });
+  };
+}
+
 /* ---------- registro mensile ---------- */
 function vistaRegistro(mese){
   setNav("registro");
@@ -364,6 +567,16 @@ function renderRegistro(j,mese){
   // olio
   var oli=j.olio.slice().sort(function(x,y){return x.data<y.data?-1:1;});
   h+='<div class="sheetp"><h4>Olio friggitrice</h4>'+(oli.length?'<table class="r"><tr><th>Giorno</th><th>Esito olio</th><th>Olio cambiato</th><th>Operatore</th><th class="l">Note</th></tr>'+oli.map(function(r){return '<tr><td>'+esc(r.data.slice(8))+'</td><td'+(r.esito==="Da cambiare"?' class="nc"':'')+'>'+esc(r.esito)+'</td><td>'+esc(r.cambiato)+'</td><td>'+esc(r.operatore)+'</td><td class="l">'+esc(r.note)+'</td></tr>';}).join("")+'</table>':'<p style="color:#6b716c;margin:4px 0">Nessun controllo registrato questo mese.</p>')+'</div>';
+
+  // abbattitore
+  if(j.abbattitore){
+    var ab=j.abbattitore;
+    h+='<div class="sheetp"><h4>Abbattitore · cicli di abbattimento</h4>'+(ab.length?'<table class="r"><tr><th>Data</th><th class="l">Prodotto</th><th>Ciclo</th><th>Inizio<small>ora · °C</small></th><th>Fine<small>ora · °C</small></th><th>Durata</th><th>Esito</th><th>Operatori</th><th class="l">Problema / azione / note</th></tr>'+ab.map(function(r){
+      var run=r.stato==="IN CORSO", ann=r.stato==="ANNULLATO", nc=r.esito==="NON CONFORME";
+      var txt=[r.problema,r.azione,r.note].filter(function(x){return x;}).map(esc).join(" · ");
+      return '<tr><td>'+esc(dataBreve(r.data))+'</td><td class="l">'+esc(r.prodotto)+(r.lotto?'<small>lotto/q.tà: '+esc(r.lotto)+'</small>':'')+'</td><td>'+esc(cicloLabel(r.ciclo))+'</td><td>'+esc(r.oraInizio)+'<small>'+(r.tIn==null?'':fmtN(r.tIn))+'</small></td><td'+(run?' class="run"':'')+'>'+(run?'in corso':(ann?'—':esc(r.oraFine)+'<small>'+(r.tOut==null?'':fmtN(r.tOut))+(r.dataFine&&r.dataFine!==r.data?' · '+esc(dataBreve(r.dataFine)):'')+'</small>'))+'</td><td>'+(r.durata==null?'':esc(r.durata)+' min')+'</td><td'+(nc?' class="nc"':'')+'>'+(ann?'ANNULLATO':(run?'':esc(r.esito)))+'</td><td>'+esc(iniziali(r.opInizio))+(r.opFine?' / '+esc(iniziali(r.opFine)):'')+'</td><td class="l">'+txt+'</td></tr>';
+    }).join("")+'</table><p style="font-size:11px;color:#666;margin:6px 0 0">Limiti usati: positivo '+esc(limTxt(c.abbattitore.positivo))+' · negativo '+esc(limTxt(c.abbattitore.negativo))+(c.abbattitore.positivo.confermato&&c.abbattitore.negativo.confermato?'':' (provvisori, da confermare col manuale)')+'.</p>':'<p style="color:#6b716c;margin:4px 0">Nessun ciclo registrato questo mese.</p>')+'</div>';
+  }
   // NC
   var nc=j.nonConformita.slice().sort(function(x,y){return x.data<y.data?-1:1;});
   h+='<div class="sheetp"><h4>Non conformità e azioni correttive</h4>'+(nc.length?'<table class="r"><tr><th>Giorno</th><th class="l">Elemento</th><th>Valore</th><th class="l">Problema</th><th class="l">Azione correttiva</th><th>Operatore</th></tr>'+nc.map(function(r){return '<tr><td>'+esc(r.data.slice(8))+'</td><td class="l">'+esc(r.elemento)+'</td><td>'+esc(r.valore)+'</td><td class="l">'+esc(r.problema)+'</td><td class="l">'+esc(r.azione)+'</td><td>'+esc(r.operatore)+'</td></tr>';}).join("")+'</table>':'<p style="color:#6b716c;margin:4px 0">Nessuna non conformità questo mese.</p>')+'</div>';
@@ -443,12 +656,20 @@ function renderImpostazioni(){
     h+='<button type="button" class="edit" data-edit="'+esc(f.id)+'">Modifica</button></div>';
   });
   h+='<button class="save" id="addF">Aggiungi frigorifero</button>';
+
+  if(c.abbattitore){
+    h+='<h2>Abbattitore · limiti</h2><p style="color:var(--muted);margin-top:0">Servono per calcolare in automatico CONFORME / NON CONFORME a fine ciclo.</p>';
+    ["positivo","negativo"].forEach(function(t){ var l=c.abbattitore[t];
+      h+='<div class="fl"><div class="body"><b>Ciclo '+t+'</b><span>'+esc(limTxt(l))+'</span><span>'+(l.confermato?'Confermati dal manuale':'<span class="prov">PROVVISORI · da confermare col manuale</span>')+'</span></div><button type="button" class="edit" data-lim="'+t+'">Modifica</button></div>';
+    });
+  }
   h+='<h2>Schede di pulizia</h2><div class="banner">Le schede (cosa pulire in ogni ambiente, con frequenza giornaliera, settimanale o mensile, prodotto e metodo) le prepariamo insieme, in un pomeriggio. Lo spazio nel registro è già pronto, senza contenuti.</div>';
   $app.innerHTML=h;
   document.getElementById("addF").onclick=function(){ formFrigo(null); };
   Array.prototype.forEach.call($app.querySelectorAll("[data-edit]"),function(b){
     b.onclick=function(){ var id=b.getAttribute("data-edit"); formFrigo(lista.filter(function(f){return f.id===id;})[0]); };
   });
+  Array.prototype.forEach.call($app.querySelectorAll("[data-lim]"),function(b){ b.onclick=function(){ formLimiti(b.getAttribute("data-lim")); }; });
   Array.prototype.forEach.call($app.querySelectorAll("[data-m]"),function(b){
     b.onclick=function(){
       var card=b.closest(".fc"), id=card.getAttribute("data-id"), dir=parseInt(b.getAttribute("data-m"),10);
